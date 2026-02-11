@@ -65,7 +65,7 @@ EOF
 **awk basics:**
 ```bash
 # Print specific columns (fields)
-awk '{print $1}' ~/cloud-labs/logs/server-access.log  # IP addresses
+c  # IP addresses
 
 # Print multiple columns
 awk '{print $1, $9}' ~/cloud-labs/logs/server-access.log  # IP and status code
@@ -610,6 +610,23 @@ health_check() {
     
     log "Health check passed ✓"
 }
+rollback() {
+    local env=$1
+    log "Rolling back deployment in $env environment..."
+    sleep 1
+    log "Rollback completed successfully"
+}
+
+notify() {
+    local message=$1
+    echo "[NOTIFICATION] $message"
+}
+
+smoke_test() {
+    log "Running post-deployment smoke tests..."
+    sleep 1
+    log "Smoke tests passed ✓"
+}
 
 # Main execution
 main() {
@@ -618,9 +635,11 @@ main() {
         echo "Environments: ${ENVIRONMENTS[*]}"
         exit 1
     fi
-    
+
     local environment=$1
     local version=$2
+
+    notify "Deployment started for $environment version $version"
     
     log "========================================="
     log " Deployment Started"
@@ -632,14 +651,27 @@ main() {
     validate_environment "$environment"
     pre_deployment_checks
     backup "$environment"
-    deploy "$environment" "$version"
+    if [ "$environment" = "production" ]; then
+    read -p "Approve deployment to production? (yes/no): " approval
+    if [ "$approval" != "yes" ]; then
+        error "Deployment to production not approved"
+    fi
+fi
+
+    if ! deploy "$environment" "$version"; then
+    rollback "$environment"
+    error "Deployment failed and rollback executed"
+fi
+
     health_check
+    smoke_test
     
     log ""
     log "========================================="
     log " Deployment Successful!"
     log "========================================="
     log "Log file: $LOG_FILE"
+
 }
 
 # Run main function
