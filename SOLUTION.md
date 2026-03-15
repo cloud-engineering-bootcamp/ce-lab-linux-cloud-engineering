@@ -1,517 +1,943 @@
 # Lab Solution: Linux for Cloud Engineering
 
-**Student Name:** ___________________________  
-**Date:** ___________________________  
-**Lab Completion Time:** ___________ minutes
+**Student Name:** Rizwan
+**Date:** 15.03.2026
+**Lab Completion Time:** 100 minutes
+
+---
+# Scenario 6: Environment Configuration
+**Date:** 2026-03-15  **Instance:** 100.53.186.131
 
 ---
 
-## Part 1: Advanced Text Processing with awk
+## What Was Configured
 
-### Task 1: Server Log Analysis
-
-**1. Extract unique IP addresses:**
+### 1. Temporary Variable (session only)
 ```bash
-# Command:
-
-# Result:
-_____________________________________________________________
-_____________________________________________________________
+export MY_VAR="bootcamp-week2"
+echo $MY_VAR   # → bootcamp-week2
 ```
+- Lives only in the current shell session
+- Disappears when you log out
+- `export` makes it available to child processes (subshells, scripts)
 
-**2. Count requests per IP:**
+---
+
+### 2. App Config File (`~/.app_config`)
 ```bash
-# Command:
-
-# Result (top 3):
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
+cat > ~/.app_config << 'EOF'
+export APP_ENV="production"
+export APP_PORT="8080"
+export APP_LOG_LEVEL="info"
+export DB_HOST="localhost"
+export DB_PORT="5432"
+export BOOTCAMP_NAME="week2-ec2"
+export INSTANCE_IP="100.53.186.131"
+EOF
 ```
+Sourced in `.bashrc` with: `. ~/.app_config`
 
-**3. Calculate average response size:**
+> Separating app config from `.bashrc` is best practice — keeps concerns separate and lets you `source` it in scripts independently.
+
+---
+
+### 3. `.bashrc` Additions
+
 ```bash
-# Command:
+# Source app config
+if [ -f ~/.app_config ]; then
+    . ~/.app_config
+fi
 
-# Result:
-_____________________________________________________________
+# Aliases
+alias ll='ls -lah'              # Long list, hidden files, human sizes
+alias la='ls -lah'
+alias ..='cd ..'
+alias ...='cd ../..'
+alias ports='ss -tuln'          # Show open ports
+alias myip='curl -s ifconfig.me'       # Show public IP
+alias logs='sudo journalctl -f'        # Follow system logs
+alias nginx-log='sudo tail -f /var/log/nginx/access.log'
+alias nginx-err='sudo tail -f /var/log/nginx/error.log'
+alias nginx-reload='sudo nginx -t && sudo systemctl reload nginx'
+alias reload='source ~/.bashrc && echo "~/.bashrc reloaded"'
+
+# PATH extension
+export PATH=$PATH:$HOME/scripts
+
+# Persistent variables
+export MY_VAR="bootcamp-week2"
+export EDITOR="nano"
+
+# Better history
+export HISTSIZE=10000
+export HISTFILESIZE=20000
+export HISTTIMEFORMAT="%F %T "   # Timestamps in history
 ```
 
-**4. List all 4xx and 5xx errors:**
+Apply changes without logging out:
 ```bash
-# Command:
-
-# Result:
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
+source ~/.bashrc    # or shorthand: . ~/.bashrc
 ```
-
-**Screenshot 1: awk analysis results**
-![awk results](screenshots/01-awk-analysis.png)
 
 ---
 
-## Part 2: Text Transformation with sed
+### 4. Custom Scripts Directory + Script
 
-### Task 2: Configuration Management
-
-**1. Create dev configuration:**
 ```bash
-# Commands:
-
-
-# Verification (first 3 lines of new config):
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
+mkdir -p ~/scripts
+# ~/scripts is now in PATH — scripts run from anywhere
 ```
 
-**2. Enable SSL:**
+**`~/scripts/sysinfo.sh`** output:
+```
+=============================
+ System Info: ip-172-31-21-229.ec2.internal
+=============================
+Date    : Sun Mar 15 14:00:55 UTC 2026
+Uptime  : up 14 minutes
+CPU Load: 0.08 0.09 0.03
+Memory  : 206Mi/916Mi used
+Disk    : 1.7G/8.0G (21%) used
+IP Priv : 172.31.21.229
+IP Pub  : 100.53.186.131
+=============================
+```
+
+Run from anywhere: `sysinfo.sh` (no path needed — it's in `$PATH`)
+
+---
+
+## Verification
+
 ```bash
-# Command:
+$ alias | grep -E 'll=|ports=|myip='
+alias ll='ls -lah'
+alias myip='curl -s ifconfig.me'
+alias ports='ss -tuln'
 
-# Result:
-_____________________________________________________________
+$ echo $PATH
+/home/ec2-user/.local/bin:/home/ec2-user/bin:/usr/local/bin:/usr/bin:
+/usr/local/sbin:/usr/sbin:/home/ec2-user/scripts   ← added
+
+$ echo $APP_ENV $APP_PORT $MY_VAR
+production 8080 bootcamp-week2
 ```
 
-**3. Change log level to ERROR:**
+---
+
+## How `env`, `export`, `source` Work
+
+| Concept | Command | Explanation |
+|---------|---------|-------------|
+| View all vars | `env` | Prints every exported environment variable |
+| View one var | `echo $PATH` | `$VAR` expands the variable's value |
+| Set (current shell only) | `MY_VAR=value` | Sets var, not exported to children |
+| Set + export to children | `export MY_VAR=value` | Subshells/scripts can see it |
+| Persist across sessions | `echo 'export X=y' >> ~/.bashrc` | Appended to startup file, loads on login |
+| Apply file immediately | `source ~/.bashrc` or `. ~/.bashrc` | Runs the file in the **current** shell (not a subshell) |
+
+### Why `source` matters
 ```bash
-# Command:
-
-# Result:
-_____________________________________________________________
+./script.sh          # Runs in a subshell — env changes don't affect parent
+source script.sh     # Runs in current shell — env changes persist
 ```
 
-**Screenshot 2: sed transformations**
-![sed results](screenshots/02-sed-config.png)
-
----
-
-## Part 3: Field Extraction with cut
-
-### Task 3: Instance Data Processing
-
-**1. Extract running instances (ID and type):**
+### Variable Scoping
 ```bash
-# Command:
-
-# Result:
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
+MY_VAR="hello"       # Only this shell
+export MY_VAR        # Now available to child processes
+bash -c 'echo $MY_VAR'   # → hello (child can see it)
+unset MY_VAR         # Remove from environment
 ```
 
-**2. Calculate total hourly cost of running instances:**
+---
+
+## Files Modified
+
+| File | Purpose |
+|------|---------|
+| `~/.bashrc` | Runs on every interactive bash session — aliases, exports, PATH |
+| `~/.app_config` | App-specific env vars, sourced by `.bashrc` |
+| `~/scripts/sysinfo.sh` | Custom system info script (executable, in PATH) |
+
+---
+
+# Scenario 5: Resource Management Report
+**Date:** 2026-03-15  **Instance:** 100.53.186.131 (Amazon Linux 2023)
+
+---
+
+## System Load
+
 ```bash
-# Command:
-
-# Result: $_____________ /hour
+$ uptime
+13:58:13 up 11 min,  0 users,  load average: 0.06, 0.08, 0.02
 ```
 
-**Screenshot 3: cut operations**
-![cut results](screenshots/03-cut-extraction.png)
+| Metric | Value | Interpretation |
+|--------|-------|----------------|
+| Uptime | 11 min | Recently rebooted |
+| Load avg (1m) | 0.06 | Near idle |
+| Load avg (5m) | 0.08 | Near idle |
+| Load avg (15m) | 0.02 | Near idle |
+
+> Load average represents queued CPU work. On a 2-vCPU system, values below **2.0** are healthy. This instance is essentially idle.
 
 ---
 
-## Part 4: JSON Processing with jq
+## CPU Usage
 
-### Task 4: AWS Instance JSON Analysis
-
-**1. List all instance IDs and names:**
 ```bash
-# Command:
-
-# Result:
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
+$ top -bn1 | head -5
+```
+```
+Tasks: 109 total,   1 running, 108 sleeping,   0 zombie
+%Cpu(s):  0.0 us,  3.1 sy,  0.0 ni, 96.9 id,  0.0 wa
 ```
 
-**2. Find all running instances:**
+| Metric | Value | Meaning |
+|--------|-------|---------|
+| `us` (user) | 0.0% | Application code CPU |
+| `sy` (system) | 3.1% | Kernel/OS overhead |
+| `id` (idle) | 96.9% | CPU available |
+| `wa` (iowait) | 0.0% | No disk bottleneck |
+
+---
+
+## Memory Usage
+
 ```bash
-# Command:
-
-# Result:
-_____________________________________________________________
-_____________________________________________________________
+$ free -h
+```
+```
+               total    used    free   buff/cache   available
+Mem:           916Mi   183Mi   377Mi        355Mi       596Mi
+Swap:             0B      0B      0B
 ```
 
-**3. Count instances per environment:**
+| Category | Value | Notes |
+|----------|-------|-------|
+| Total RAM | 916 MiB | ~1 GB instance |
+| Used | 183 MiB (20%) | Very low |
+| Buff/Cache | 355 MiB | OS file cache — reclaimed if needed |
+| Available | 596 MiB | Effectively free |
+| Swap | 0 B | None configured — risk if RAM fills up |
+
+> **Recommendation:** Add a swap file as safety net (no performance cost when unused):
+> ```bash
+> sudo fallocate -l 1G /swapfile
+> sudo chmod 600 /swapfile
+> sudo mkswap /swapfile
+> sudo swapon /swapfile
+> ```
+
+---
+
+## Top Processes by Memory
+
 ```bash
-# Command:
-
-# Result:
-Production: _____
-Staging: _____
+$ ps aux --sort=-%mem | head -15
 ```
 
-**4. Production instance IDs only:**
+| Process | PID | %MEM | RSS | Notes |
+|---------|-----|------|-----|-------|
+| amazon-ssm-agent | 1569 | 2.0% | 18.8 MB | AWS Systems Manager |
+| systemd (init) | 1 | 1.8% | 17.8 MB | PID 1 — system init |
+| systemd-journald | 829 | 1.6% | 15.7 MB | Log collection daemon |
+| systemd-resolved | 1263 | 1.6% | 15.0 MB | DNS resolver |
+| systemd-udevd | 1239 | 1.2% | 11.6 MB | Device manager |
+| sshd | 1573 | 1.0% | 10.2 MB | SSH server |
+| nginx | — | 0.9% | ~8 MB | Web server (2 workers) |
+
+> **Largest consumer:** `amazon-ssm-agent` at 18.8 MB RSS. All values are normal for a fresh instance.
+
+---
+
+## Top Processes by CPU
+
 ```bash
-# Command:
-
-# Result:
-_____________________________________________________________
-_____________________________________________________________
+$ ps aux --sort=-%cpu | head -10
 ```
 
-**Screenshot 4: jq JSON processing**
-![jq results](screenshots/04-jq-processing.png)
+| Process | %CPU | Notes |
+|---------|------|-------|
+| systemd (user session) | 7.0% | Transient — spawned by our SSH session |
+| sshd | 0.5% | Handling current connection |
+| systemd (PID 1) | 0.2% | Init — minimal |
+| All others | 0.0% | Idle |
+
+> CPU is 96.9% idle. No runaway processes detected.
 
 ---
 
-## Part 5: EC2 Status Check Script
+## Disk Usage
 
-### Task 5: Script Enhancement
-
-**Enhanced script location:** ___________________________
-
-**New features added:**
-- [ ] Command-line argument for filename
-- [ ] Error handling for empty file
-- [ ] Cost summary calculation
-
-**Script execution output:**
-```
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-```
-
-**Screenshot 5: Enhanced EC2 status script**
-![EC2 script](screenshots/05-ec2-status-script.png)
-
----
-
-## Part 6: Log Rotation Script
-
-### Task 6: Log Rotation Enhancements
-
-**Modified script location:** ___________________________
-
-**Enhancements made:**
-- [ ] Days to keep as argument
-- [ ] Email notification simulation
-- [ ] Rotation summary report
-
-**Script execution:**
 ```bash
-# Command:
-
-# Output:
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
+$ df -h
 ```
 
-**Screenshot 6: Log rotation script output**
-![Log rotation](screenshots/06-log-rotation.png)
+| Filesystem | Size | Used | Avail | Use% | Mount |
+|------------|------|------|-------|------|-------|
+| /dev/nvme0n1p1 | 8.0G | **1.7G** | 6.4G | **21%** | / |
+| /dev/nvme0n1p128 | 10M | 1.3M | 8.7M | 13% | /boot/efi |
 
----
+### Disk Usage by Directory (`/var`)
 
-## Part 7: CloudWatch Logs Analysis
-
-### Task 7: Analysis Script
-
-**Script name:** ___________________________
-
-**Script content:**
 ```bash
-#!/bin/bash
-# CloudWatch Log Analyzer
-
-
-
-
-
-
-
+$ sudo du -h --max-depth=1 /var/ | sort -h
 ```
 
-**Execution results:**
-
-**1. Log entries by level:**
-```
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-```
-
-**2. Slow requests (>100ms):**
-```
-_____________________________________________________________
-_____________________________________________________________
-```
-
-**3. All errors with timestamps:**
-```
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-```
-
-**4. Summary report:**
-```
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-```
-
-**Screenshot 7: CloudWatch analysis script**
-![CloudWatch analysis](screenshots/07-cloudwatch-analysis.png)
+| Dir | Size | Notes |
+|-----|------|-------|
+| `/var/cache` | 128 MB | DNF package cache (largest) |
+| `/var/lib` | 36 MB | RPM database, service state |
+| `/var/log` | 17 MB | System logs |
+| `/var/log/journal` | 16 MB | systemd journal (biggest log) |
+| `/var/log/cloud-init.log` | 148 KB | Boot provisioning log |
 
 ---
 
-## Part 8: Cost Analysis Script
+## Large Files Found
 
-### Task 8: Cost Reporting
-
-**Script name:** ___________________________
-
-**1. Total cost by service:**
-```
-Service          Total Cost
-_______________________________
-EC2              $_____________
-S3               $_____________
-RDS              $_____________
-Lambda           $_____________
-CloudFront       $_____________
-```
-
-**2. Cost trend:**
-```
-Date         Total Cost    Change
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-```
-
-**3. Services exceeding threshold (>$100):**
-```
-_____________________________________________________________
-_____________________________________________________________
-```
-
-**4. Recommendations:**
-```
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-```
-
-**Screenshot 8: Cost analysis report**
-![Cost report](screenshots/08-cost-report.png)
-
----
-
-## Part 9: Deployment Pipeline Script
-
-### Task 9: Deployment Script Enhancements
-
-**Enhanced script location:** ___________________________
-
-**New features:**
-- [ ] Rollback capability
-- [ ] Notifications (simulated)
-- [ ] Post-deployment smoke tests
-- [ ] Production approval workflow
-
-**Test deployment output:**
 ```bash
-# Command:
-./deploy.sh staging v1.2.3
-
-# Output (first 10 lines):
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
+$ sudo find / -type f -size +10M 2>/dev/null | xargs ls -lh | sort -k5 -rh
 ```
 
-**Rollback test:**
+| File | Size | Notes |
+|------|------|-------|
+| `/usr/lib/locale/locale-archive` | **214 MB** | Language locale data (system package) |
+| `/var/cache/dnf/amazonlinux-filenames.solvx` | 50 MB | DNF package index cache |
+| `/var/cache/dnf/repodata/filelists.xml.gz` | 49 MB | DNF repo metadata |
+| `/usr/bin/ssm-agent-worker` | 27 MB | SSM binary |
+| `/usr/bin/ssm-document-worker` | 25 MB | SSM binary |
+| `/boot/initramfs-*.img` | 20 MB | Boot ramdisk image |
+| `/usr/lib/python3.9/awscli/ac.index` | 18 MB | AWS CLI autocomplete index |
+
+> **None of these should be deleted** — all are system/AWS components.
+
+---
+
+## Cleanup Performed
+
+### DNF Cache (Amazon Linux equivalent of `apt clean`)
+
 ```bash
-# Command:
-
-# Output:
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
+$ sudo du -sh /var/cache/dnf/   →  127M
+$ sudo dnf clean all             →  17 files removed
+$ sudo dnf autoremove -y         →  Nothing to remove
 ```
 
-**Screenshot 9: Deployment script execution**
-![Deployment](screenshots/09-deployment-script.png)
+| Command | Ubuntu Equivalent | Result |
+|---------|-------------------|--------|
+| `sudo dnf clean all` | `sudo apt clean` | Removed 127 MB of cached packages |
+| `sudo dnf autoremove -y` | `sudo apt autoremove` | No orphaned packages |
+
+> **Space saved: ~127 MB** (DNF cache cleared)
 
 ---
 
-## Code Repository
+## Zombie Processes
 
-**All scripts location:** ___________________________
+```bash
+$ ps aux | awk '$8 == "Z"'
+```
+**Result: 0 zombie processes** — clean process table.
 
-**Script inventory:**
-1. _______________________________________________
-2. _______________________________________________
-3. _______________________________________________
-4. _______________________________________________
-5. _______________________________________________
+> A zombie process is one that has finished but whose parent hasn't read its exit status yet. Harmless in small numbers, but many zombies indicate a bug in a parent process.
 
 ---
 
-## Reflection Questions
+## Network Connections
 
-### 1. When would you use awk vs sed vs cut for text processing?
-
-**Your answer:**
-```
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
+```bash
+$ ss -s
+Total: 140
+TCP: 5 (estab 1, closed 0, orphaned 0, timewait 0)
 ```
 
-### 2. Why is jq essential for cloud engineering with AWS CLI?
-
-**Your answer:**
-```
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-```
-
-### 3. What are the benefits of shell scripts over manual commands?
-
-**Your answer:**
-```
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-```
-
-### 4. How does log rotation prevent disk space issues?
-
-**Your answer:**
-```
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-```
-
-### 5. Describe a real deployment pipeline you'd build for a cloud application.
-
-**Your answer:**
-```
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-```
+| Type | Count | Notes |
+|------|-------|-------|
+| Total sockets | 140 | Normal for this service count |
+| TCP established | 1 | Our SSH session |
+| TCP timewait | 0 | No recent closed connections lingering |
 
 ---
 
-## Advanced Challenges Completed
+## Optimization Recommendations
 
-- [ ] Created multi-stage deployment pipeline
-- [ ] Implemented automated rollback
-- [ ] Added comprehensive error handling
-- [ ] Built monitoring dashboard script
-- [ ] Integrated with cloud APIs
+| Priority | Issue | Action |
+|----------|-------|--------|
+| **High** | No swap configured | Add 1GB swapfile — prevents OOM kills if RAM fills |
+| Medium | Journal logs growing (16 MB) | Set size limit: `sudo journalctl --vacuum-size=100M` |
+| Low | SSM agent failing (no IAM role) | Attach IAM role or disable SSM if unused |
+| Low | Locale archive is 214 MB | Can trim unused locales: `sudo localectl set-locale LANG=en_US.UTF-8` |
 
-**Notes on advanced work:**
-```
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
+---
+
+## Commands Quick Reference
+
+```bash
+# Real-time process monitor (interactive)
+top                              # Built-in, always available
+htop                             # Nicer UI — install with: sudo dnf install htop -y
+
+# Snapshot views
+ps aux --sort=-%mem | head -10   # Top memory consumers
+ps aux --sort=-%cpu | head -10   # Top CPU consumers
+
+# Disk
+df -h                            # Filesystem free space
+du -sh /var/log/*                # Size of each log file
+du -h --max-depth=1 /var/ | sort -h  # Dir sizes, smallest→largest
+
+# Find large files
+sudo find / -type f -size +100M -not -path '/proc/*' 2>/dev/null
+
+# Cleanup (Amazon Linux)
+sudo dnf clean all               # Clear package cache
+sudo dnf autoremove -y           # Remove orphaned packages
+
+# System load
+uptime                           # Load averages (1, 5, 15 min)
 ```
 
 ---
 
-## Script Quality Assessment
-
-**For each major script, evaluate:**
-
-| Script | Functionality | Error Handling | Documentation | Code Quality |
-|--------|--------------|----------------|---------------|--------------|
-| EC2 Status Check | ___/5 | ___/5 | ___/5 | ___/5 |
-| Log Rotation | ___/5 | ___/5 | ___/5 | ___/5 |
-| CloudWatch Analyzer | ___/5 | ___/5 | ___/5 | ___/5 |
-| Cost Report | ___/5 | ___/5 | ___/5 | ___/5 |
-| Deployment Pipeline | ___/5 | ___/5 | ___/5 | ___/5 |
+# Scenario 4: Web Server Setup
+**Date:** 2026-03-15
+**URL:** http://100.53.186.131
+**Status:** Live (HTTP 200)
 
 ---
 
-## Troubleshooting Log
+## Steps Performed
 
-**Issues encountered:**
-
-| Issue | Script/Tool | Solution | Time |
-|-------|------------|----------|------|
-|       |            |          |      |
-|       |            |          |      |
-|       |            |          |      |
-
----
-
-## Self-Assessment
-
-**Rate your mastery (1-5):**
-
-| Skill | Before Lab | After Lab | Growth |
-|-------|-----------|-----------|--------|
-| awk text processing | ___/5 | ___/5 | +___ |
-| sed transformations | ___/5 | ___/5 | +___ |
-| jq JSON processing | ___/5 | ___/5 | +___ |
-| Shell scripting | ___/5 | ___/5 | +___ |
-| Log analysis | ___/5 | ___/5 | +___ |
-| Automation mindset | ___/5 | ___/5 | +___ |
-| Cloud operations | ___/5 | ___/5 | +___ |
-
----
-
-## Real-World Applications
-
-**How will you apply these skills in your cloud engineering work?**
-
-1. _______________________________________________________________
-2. _______________________________________________________________
-3. _______________________________________________________________
-4. _______________________________________________________________
-5. _______________________________________________________________
-
----
-
-## Instructor Verification
-
-**Instructor Name:** ___________________________
-
-**Date Reviewed:** ___________________________
-
-**All scripts tested:** ☐ Yes ☐ No
-
-**Code quality:** ☐ Excellent ☐ Good ☐ Needs Improvement
-
-**Comments:**
+### 1. Update Packages
+```bash
+sudo dnf update -y          # Amazon Linux uses dnf, NOT apt
 ```
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
+> `dnf` = Dandified YUM — the package manager for RHEL/Amazon Linux. Equivalent to `apt` on Ubuntu.
+
+### 2. Install Nginx
+```bash
+sudo dnf install nginx -y
+```
+Installed: `nginx-1.28.2` + `nginx-core`, `nginx-filesystem`, `nginx-mimetypes`
+
+### 3. Start and Enable Nginx
+```bash
+sudo systemctl start nginx    # Start the service now
+sudo systemctl enable nginx   # Auto-start on every boot
+```
+- `start` = runs immediately
+- `enable` = creates symlink in `/etc/systemd/system/multi-user.target.wants/`
+
+### 4. Create Custom Page
+
+**Web root on Amazon Linux:** `/usr/share/nginx/html/` (not `/var/www/html/`)
+
+```bash
+sudo tee /usr/share/nginx/html/index.html > /dev/null << 'EOF'
+<!DOCTYPE html>
+...custom HTML...
+EOF
+```
+> `tee` reads stdin and writes to file. Redirecting to `/dev/null` suppresses console output.
+
+### 5. Set File Permissions
+```bash
+sudo chown -R nginx:nginx /usr/share/nginx/html/
+sudo chmod -R 755 /usr/share/nginx/html/
 ```
 
-**Grade/Status:** ___________________________
+| Command | Meaning |
+|---------|---------|
+| `chown -R nginx:nginx` | Set owner=nginx, group=nginx recursively (`-R`) |
+| `chmod -R 755` | `rwxr-xr-x` — owner can write, everyone can read/execute |
+
+> Amazon Linux uses `nginx` user (not `www-data` like Ubuntu)
+
+### 6. Test Configuration + Reload
+```bash
+sudo nginx -t               # Dry-run: validate nginx.conf syntax
+sudo systemctl reload nginx # Graceful reload (no dropped connections)
+```
+
+Output:
+```
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+```
 
 ---
 
-**Lab Status:** ☐ Complete ☐ Needs Revision
+## Verification
 
-**Total Time Spent:** ________ minutes
+```bash
+# From local machine
+curl -I http://100.53.186.131/
+```
+```
+HTTP Status:  200
+Content-Type: text/html
+Size:         2973 bytes
+Response:     0.224s
+```
 
-**Submission Date:** ___________________________
+### Access Log Entry
+```
+91.35.29.103 - - [15/Mar/2026:13:56:24 +0000] "GET / HTTP/1.1" 200 2973 "-" "curl/8.7.1"
+```
+Format: `IP - user [timestamp] "request" status bytes referrer agent`
+
+---
+
+## Nginx Configuration (/etc/nginx/nginx.conf)
+
+```nginx
+user nginx;                          # Worker process runs as this user
+worker_processes auto;               # One worker per CPU core
+
+error_log /var/log/nginx/error.log notice;
+
+http {
+    log_format main '$remote_addr - $remote_user [$time_local] "$request" '
+                    '$status $body_bytes_sent "$http_referer" '
+                    '"$http_user_agent"';
+
+    access_log /var/log/nginx/access.log main;
+    keepalive_timeout 65;
+
+    server {
+        listen       80;             # Listen on port 80 (HTTP)
+        server_name  _;              # Match any hostname
+        root         /usr/share/nginx/html;   # Web root directory
+
+        error_page 404 /404.html;   # Custom 404 page
+        error_page 500 502 503 504 /50x.html; # Server error pages
+    }
+}
+```
+
+## Log Monitoring
+```bash
+# Watch access log in real time
+sudo tail -f /var/log/nginx/access.log
+
+# Watch error log in real time
+sudo tail -f /var/log/nginx/error.log
+
+# Filter for specific status codes
+sudo tail -f /var/log/nginx/access.log | grep " 404 "
+sudo tail -f /var/log/nginx/access.log | grep " 500 "
+```
+
+---
+
+## Ubuntu vs Amazon Linux Differences
+
+| Task | Ubuntu | Amazon Linux 2023 |
+|------|--------|-------------------|
+| Package manager | `apt` | `dnf` |
+| Update packages | `sudo apt update` | `sudo dnf update -y` |
+| Install nginx | `sudo apt install nginx -y` | `sudo dnf install nginx -y` |
+| Web root | `/var/www/html/` | `/usr/share/nginx/html/` |
+| Web user | `www-data` | `nginx` |
+| Firewall | `ufw` | `firewall-cmd` (or AWS SG) |
+
+---
+
+# Scenario 3: Log Analysis Report
+**Date:** 2026-03-15
+**Instance:** 100.53.186.131 (Amazon Linux 2023)
+**Analyst:** ec2-user
+
+---
+
+## Root Cause Summary
+
+| # | Finding | Severity | Impact |
+|---|---------|----------|--------|
+| 1 | Two failed SSH login attempts using wrong username (`ubuntu`) | Low | None — key-auth blocked them |
+| 2 | `amazon-ssm-agent` misconfigured — no IAM role attached | Medium | SSM features unavailable |
+| 3 | CPU hardware vulnerabilities (Spectre/MDS) not fully mitigated | Low | Inherent to shared cloud hardware |
+| 4 | `rngd` hardware RNG failed to initialize | Low | Falls back to software entropy |
+| 5 | No `/var/log/syslog` or `/var/log/auth.log` | Info | Amazon Linux uses `journald` + `/var/log/secure` |
+
+> **Application intermittent failure:** No application is currently deployed on this instance. The instance is clean with no app errors — deploy the application to investigate app-level failures.
+
+---
+
+## 1. Log Directory Structure
+
+```bash
+$ ls -lh /var/log/
+```
+
+| Log File/Dir | Purpose |
+|--------------|---------|
+| `/var/log/audit/audit.log` | SELinux + sudo + auth audit trail |
+| `/var/log/secure` | SSH auth events (equiv. of auth.log on Ubuntu) |
+| `/var/log/cloud-init.log` | Boot provisioning log |
+| `/var/log/cloud-init-output.log` | Stdout of cloud-init scripts |
+| `/var/log/dnf.log` | Package install/update history |
+| `/var/log/journal/` | systemd journal (main log store) |
+| `/var/log/btmp` | Failed login attempts |
+| `/var/log/wtmp` | Login/logout history |
+
+> **Note:** Amazon Linux 2023 does NOT have `/var/log/syslog` or `/var/log/auth.log`.
+> Use `journalctl` and `/var/log/secure` instead.
+
+---
+
+## 2. Authentication Failures
+
+```bash
+$ sudo lastb        # Failed login attempts
+$ sudo grep 'Failed password' /var/log/secure
+$ sudo grep 'Invalid user' /var/log/secure
+```
+
+**Result:**
+```
+ubuntu   ssh:notty    91.35.29.103     Sun Mar 15 13:49 (00:00)
+ubuntu   ssh:notty    91.35.29.103     Sun Mar 15 13:49 (00:00)
+```
+
+| Field | Value |
+|-------|-------|
+| Attacker IP | `91.35.29.103` (your own machine — this was our earlier test) |
+| Attempted user | `ubuntu` (wrong — this is Amazon Linux, not Ubuntu) |
+| Count | 2 attempts |
+| Outcome | Blocked — SSH key authentication required |
+
+> `/var/log/secure` had no entries because the failures happened before key exchange.
+> `btmp` (binary failed login log) captured them — read with `lastb`.
+
+---
+
+## 3. System Errors from Journal
+
+```bash
+$ sudo journalctl -p err -n 40 --no-pager
+$ sudo dmesg --level=err,warn
+```
+
+### Error 1 — SSM Agent: No IAM Role (Medium Severity)
+```
+ERROR EC2RoleProvider Failed to connect to Systems Manager with SSM role credentials.
+AccessDeniedException: Systems Manager's instance management role is not configured
+for account: 677746514416
+```
+- **Cause:** No IAM instance profile attached to this EC2 instance
+- **Fix:** Attach an IAM role with `AmazonSSMManagedInstanceCore` policy in EC2 console
+
+### Error 2 — rngd: Hardware RNG Init Failed (Low Severity)
+```
+[hwrng]: Initialization Failed
+```
+- **Cause:** Virtualized EC2 hardware exposes no physical HWRNG device
+- **Impact:** Falls back to software entropy (`/dev/urandom`) — normal in cloud VMs
+
+### Error 3 — RETBleed / Spectre / MDS CPU Vulnerabilities (Low Severity)
+```
+RETBleed: WARNING: Spectre v2 mitigation leaves CPU vulnerable to RETBleed attacks
+MDS CPU bug present and SMT on, data leak possible
+MMIO Stale Data CPU bug present and SMT on, data leak possible
+```
+- **Cause:** Intel Xeon Platinum 8259CL has known microarchitectural vulnerabilities
+- **Impact:** These are kernel-level warnings — expected on shared AWS hardware
+- **Fix:** AWS mitigates at hypervisor level; these warnings are informational
+
+### Error 4 — acpi PNP0A03 (Very Low Severity)
+```
+acpi PNP0A03:00: fail to add MMCONFIG information
+```
+- **Cause:** Virtual PCI bridge doesn't expose extended config space
+- **Impact:** None — ACPI falls back gracefully
+
+---
+
+## 4. Error Count Summary
+
+```bash
+$ sudo journalctl -p err --no-pager | grep -oP '(?<=: )[A-Z_]+' | sort | uniq -c | sort -rn
+```
+
+| Count | Error Type | Source |
+|-------|-----------|--------|
+| 3 | `AccessDeniedException` / credential errors | amazon-ssm-agent |
+| 1 | `RETBleed WARNING` | kernel (Spectre) |
+| 1 | `Initialization Failed` | rngd |
+| 1 | `fail to add MMCONFIG` | ACPI/kernel |
+
+---
+
+## 5. Pattern Analysis
+
+```bash
+$ sudo journalctl -b --no-pager | grep -iE 'error|fail|warn' | grep -v 'sudo|audit'
+```
+
+**Pattern observed:** All errors occur at **boot time** (13:46:xx), not intermittently:
+
+```
+13:46:34  kernel: RETBleed WARNING         ← boot
+13:46:35  rngd: Initialization Failed      ← boot
+13:46:42  ssm-agent: no IAM role           ← boot (persists)
+13:46:44  ssm-agent: AccessDeniedException ← boot (persists)
+```
+
+> No runtime errors after boot. The system is stable.
+
+---
+
+## 6. Real-time Log Watching
+
+```bash
+# Watch all logs live
+sudo journalctl -f
+
+# Watch only errors live
+sudo journalctl -f -p err
+
+# Watch a specific service live
+sudo journalctl -f -u amazon-ssm-agent
+
+# Watch SSH auth events
+sudo tail -f /var/log/secure
+```
+
+---
+
+## Commands Reference (Amazon Linux 2023 vs Ubuntu)
+
+| Ubuntu Command | Amazon Linux 2023 Equivalent | Notes |
+|----------------|------------------------------|-------|
+| `sudo tail -f /var/log/syslog` | `sudo journalctl -f` | No syslog file |
+| `sudo less /var/log/auth.log` | `sudo less /var/log/secure` | Different path |
+| `sudo grep "Failed" /var/log/auth.log` | `sudo grep "Failed" /var/log/secure` | |
+| `sudo grep "ERROR" /var/log/syslog` | `sudo journalctl -p err --no-pager` | |
+| `netstat -tuln` | `ss -tuln` | netstat deprecated |
+
+---
+
+## Recommendations
+
+| Priority | Action |
+|----------|--------|
+| Medium | Attach IAM role with `AmazonSSMManagedInstanceCore` to enable SSM |
+| Low | CPU warnings are expected — no action needed |
+| Low | `rngd` hardware failure is expected on VMs — no action needed |
+| Info | Monitor `/var/log/secure` for repeated SSH brute force attempts |
+
+---
+
+# System Inventory Report
+**Date:** 2026-03-15
+**Instance Public IP:** 100.53.186.131
+**Collected by:** ec2-user
+
+---
+
+## 1. Operating System
+
+| Field | Value |
+|-------|-------|
+| OS | Amazon Linux 2023.10.20260302 |
+| Kernel | 6.1.163-186.299.amzn2023.x86_64 |
+| Architecture | x86_64 |
+| Hostname | ip-172-31-21-229.ec2.internal |
+| Support End | 2029-06-30 |
+
+```bash
+$ uname -a
+Linux ip-172-31-21-229.ec2.internal 6.1.163-186.299.amzn2023.x86_64 #1 SMP PREEMPT_DYNAMIC Tue Feb 24 16:35:42 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+
+$ cat /etc/os-release
+NAME="Amazon Linux"
+VERSION="2023"
+PRETTY_NAME="Amazon Linux 2023.10.20260302"
+```
+
+---
+
+## 2. CPU
+
+| Field | Value |
+|-------|-------|
+| Model | Intel(R) Xeon(R) Platinum 8259CL CPU @ 2.50GHz |
+| Architecture | x86_64 |
+| vCPUs | 2 |
+| Cores per socket | 1 |
+| Threads per core | 2 (Hyper-Threading enabled) |
+| Sockets | 1 |
+
+> 1 physical core with 2 threads = 2 vCPUs (typical of t3/t3a instance types).
+
+---
+
+## 3. Memory
+
+```
+               total        used        free      shared  buff/cache   available
+Mem:           916Mi       169Mi       524Mi       0.0Ki       223Mi       616Mi
+Swap:             0B          0B          0B
+```
+
+| Type | Total | Used | Free | Available |
+|------|-------|------|------|-----------|
+| RAM | 916 MiB | 169 MiB (18%) | 524 MiB | 616 MiB |
+| Swap | 0 B | 0 B | 0 B | — |
+
+> No swap configured. Memory usage is low at ~18%.
+
+---
+
+## 4. Disk Usage
+
+```bash
+$ df -h
+Filesystem        Size  Used Avail Use% Mounted on
+/dev/nvme0n1p1    8.0G  1.6G  6.4G  20% /
+/dev/nvme0n1p128   10M  1.3M  8.7M  13% /boot/efi
+tmpfs             459M     0  459M   0% /dev/shm
+tmpfs             184M  432K  183M   1% /run
+```
+
+| Filesystem | Size | Used | Available | Use% | Mount |
+|------------|------|------|-----------|------|-------|
+| /dev/nvme0n1p1 | 8.0 GB | 1.6 GB | 6.4 GB | 20% | / (root) |
+| /dev/nvme0n1p128 | 10 MB | 1.3 MB | 8.7 MB | 13% | /boot/efi |
+
+> Root EBS volume is 8 GB with 80% free — plenty of space.
+
+---
+
+## 5. Network Configuration
+
+```bash
+$ ip addr show
+```
+
+| Interface | IP Address | Type |
+|-----------|------------|------|
+| lo | 127.0.0.1/8 | Loopback |
+| ens5 | 172.31.21.229/20 | Private (AWS VPC) |
+
+- **Public IP:** 100.53.186.131 (AWS-managed, not shown in `ip addr`)
+- **MTU:** 9001 (jumbo frames — standard for AWS Enhanced Networking)
+- **Subnet broadcast:** 172.31.31.255
+- **MAC:** 0a:ff:c0:80:1e:61
+
+---
+
+## 6. Open Ports
+
+```bash
+$ ss -tuln
+```
+
+| Protocol | Port | Address | Purpose |
+|----------|------|---------|---------|
+| TCP | 22 | 0.0.0.0 | SSH (sshd) |
+| UDP | 323 | 127.0.0.1 | chrony (NTP) |
+| UDP | 68 | 172.31.21.229 | DHCP client |
+
+> Only SSH port 22 is externally open. No web/app services running yet.
+
+---
+
+## 7. Running Services (20 active)
+
+```bash
+$ systemctl list-units --type=service --state=running
+```
+
+| Service | Description |
+|---------|-------------|
+| `sshd.service` | OpenSSH server daemon |
+| `amazon-ssm-agent.service` | AWS Systems Manager Agent |
+| `chronyd.service` | NTP client/server (time sync) |
+| `auditd.service` | Security Auditing Service |
+| `systemd-networkd.service` | Network Configuration |
+| `systemd-resolved.service` | DNS Name Resolution |
+| `systemd-journald.service` | System Journal/Logging |
+| `systemd-logind.service` | User Login Management |
+| `systemd-udevd.service` | Device Event Manager |
+| `dbus-broker.service` | D-Bus System Message Bus |
+| `irqbalance.service` | IRQ load balancing |
+| `acpid.service` | ACPI Event Daemon |
+| `atd.service` | Deferred execution scheduler |
+| `gssproxy.service` | GSSAPI Proxy Daemon |
+| `getty@tty1.service` | Virtual console login |
+
+> 20 services total — all system/AWS services. No application services deployed.
+
+---
+
+## 8. Recent System Logs
+
+```bash
+$ sudo journalctl -n 20 --no-pager
+```
+
+Key events:
+```
+Mar 15 13:51:52  Reached target basic.target - Basic System
+Mar 15 13:51:52  Startup finished in 70ms
+Mar 15 13:51:52  Started user@1000.service - User Manager for UID 1000
+Mar 15 13:51:52  sshd: session opened for user ec2-user (from 91.35.29.103)
+Mar 15 13:51:52  USER_LOGIN: ec2-user authenticated via SSH key
+```
+
+> System started cleanly in 70ms. No errors in logs. SSH login recorded by audit daemon.
+
+---
+
+## Commands Used
+
+```bash
+# OS info
+uname -a
+cat /etc/os-release
+hostname -f
+
+# CPU
+lscpu
+
+# Memory
+free -h
+
+# Disk
+df -h
+
+# Services
+systemctl list-units --type=service --state=running
+
+# Network
+ip addr show
+
+# Ports (modern replacement for netstat)
+ss -tuln
+
+# Logs
+sudo journalctl -n 20 --no-pager
+```
+
+---
+
+## Summary
+
+| Category | Details |
+|----------|---------|
+| OS | Amazon Linux 2023 (kernel 6.1.163) |
+| CPU | 2 vCPUs — Intel Xeon Platinum 8259CL @ 2.50GHz |
+| Memory | 916 MiB RAM, 18% used, no swap |
+| Disk | 8 GB EBS root volume, 20% used |
+| Private IP | 172.31.21.229/20 |
+| Public IP | 100.53.186.131 |
+| Open Ports | 22 (SSH only) |
+| Active Services | 20 (all system-level) |
+| Log Status | Clean — no errors |
