@@ -1,7 +1,7 @@
 # Lab Solution: Linux for Cloud Engineering
 
-**Student Name:** ___________________________  
-**Date:** ___________________________  
+**Student Name: Balint Lojt 
+**Date: 12/07/2026
 **Lab Completion Time:** ___________ minutes
 
 ---
@@ -14,41 +14,56 @@
 ```bash
 # Command:
 
-# Result:
-_____________________________________________________________
-_____________________________________________________________
-```
+awk '{print $1}' ~/cloud-labs/logs/server-access.log | sort | uniq
+
+Result:
+cess.log | sort | uniq
+192.168.1.100
+192.168.1.101
+192.168.1.102
+192.168.1.103
+192.168.1.104
+192.168.1.105
+
 
 **2. Count requests per IP:**
 ```bash
 # Command:
 
+ awk '{print $1}' ~/cloud-labs/logs/server-access.log | sort | uniq -c | head -n 3
+
 # Result (top 3):
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-```
+
+      3 192.168.1.100
+      2 192.168.1.101
+      2 192.168.1.102
 
 **3. Calculate average response size:**
 ```bash
 # Command:
 
+ awk '{sum += $10; count++} END {print "Average:", sum/count}' ~/cloud-labs/logs/server-access.log
+
 # Result:
-_____________________________________________________________
-```
+
+Average: 0
 
 **4. List all 4xx and 5xx errors:**
 ```bash
 # Command:
 
+<img width="1117" height="388" alt="01-awk-analysis" src="https://github.com/user-attachments/assets/b5c4c66c-d369-4496-94bd-3fa8f5072a0d" />
+
 # Result:
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-```
+
+192.168.1.101 - - [14/Jan/2026:08:00:22] "POST /api/login HTTP/1.1" 200 567
+192.168.1.104 - - [14/Jan/2026:08:02:45] "GET /api/products HTTP/1.1" 200 4532
+192.168.1.102 - - [14/Jan/2026:08:03:12] "DELETE /api/cart/123 HTTP/1.1" 403 45
 
 **Screenshot 1: awk analysis results**
-![awk results](screenshots/01-awk-analysis.png)
+
+<img width="1117" height="388" alt="01-awk-analysis" src="https://github.com/user-attachments/assets/c6c98055-748f-4547-a571-6782482be686" />
+
 
 ---
 
@@ -60,31 +75,43 @@ _____________________________________________________________
 ```bash
 # Commands:
 
+sed -e 's/production/dev/' -e 's/8080/3000/' ~/cloud-labs/config.txt > ~/cloud-labs/config-dev.txt
 
 # Verification (first 3 lines of new config):
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-```
+
+head -n 3 ~/cloud-labs/config-dev.txt
+
+server_name=dev-web-01
+port=3000
+max_connections=100
 
 **2. Enable SSL:**
 ```bash
 # Command:
 
+sed -i.bak 's/enable_ssl=false/enable_ssl=true/' ~/cloud-labs/config.txt
+
 # Result:
-_____________________________________________________________
-```
+
+grep ssl ~/cloud-labs/config.txt
+enable_ssl=true
+
 
 **3. Change log level to ERROR:**
 ```bash
 # Command:
 
+sed -i 's/log_level=INFO/log_level=ERROR/' ~/cloud-labs/config.txt
+
 # Result:
-_____________________________________________________________
-```
+
+grep log_level ~/cloud-labs/config.txt
+log_level=ERROR
 
 **Screenshot 2: sed transformations**
-![sed results](screenshots/02-sed-config.png)
+
+<img width="936" height="694" alt="02-sed-config" src="https://github.com/user-attachments/assets/bc9aae53-3b70-48dc-bf90-c44ae464bc0c" />
+
 
 ---
 
@@ -96,23 +123,29 @@ _____________________________________________________________
 ```bash
 # Command:
 
+grep "running" ~/cloud-labs/instances.csv | cut -d',' -f1,2
+
 # Result:
-_____________________________________________________________
-_____________________________________________________________
-_____________________________________________________________
-```
+
+i-0a1b2c3d4e5,t2.micro
+i-2c3d4e5f6g7,t3.medium
+i-3d4e5f6g7h8,m5.large
+i-4e5f6g7h8i9,t2.micro
 
 **2. Calculate total hourly cost of running instances:**
 ```bash
 # Command:
 
-# Result: $_____________ /hour
+grep "running" ~/cloud-labs/instances.csv | awk -F',' '{sum += $5} END {print "Total: $" sum}'
+
+# Result: $0.1608 /hour
 ```
 
 **Screenshot 3: cut operations**
-![cut results](screenshots/03-cut-extraction.png)
+<img width="936" height="694" alt="02-sed-config" src="https://github.com/user-attachments/assets/dcc71028-d92e-4a76-a80a-10d123799c90" />
 
----
+
+
 
 ## Part 4: JSON Processing with jq
 
