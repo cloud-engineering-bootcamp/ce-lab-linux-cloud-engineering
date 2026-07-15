@@ -1,0 +1,16 @@
+2026-01-14T08:00:00.123Z INFO [RequestHandler] Request received: GET /api/users
+2026-01-14T08:00:00.145Z DEBUG [Database] Query executed in 15ms
+2026-01-14T08:00:00.150Z INFO [RequestHandler] Response sent: 200 OK (27ms)
+2026-01-14T08:00:05.234Z INFO [RequestHandler] Request received: POST /api/login
+2026-01-14T08:00:05.267Z WARN [Auth] Failed login attempt for user: admin
+2026-01-14T08:00:05.270Z INFO [RequestHandler] Response sent: 401 Unauthorized (36ms)
+2026-01-14T08:00:10.456Z INFO [RequestHandler] Request received: GET /api/products
+2026-01-14T08:00:10.489Z DEBUG [Database] Query executed in 28ms
+2026-01-14T08:00:10.495Z INFO [RequestHandler] Response sent: 200 OK (39ms)
+2026-01-14T08:00:15.678Z ERROR [Database] Connection timeout after 5000ms
+2026-01-14T08:00:15.680Z ERROR [RequestHandler] Request failed: Database unavailable
+2026-01-14T08:00:15.682Z INFO [RequestHandler] Response sent: 500 Internal Server Error (5004ms)
+2026-01-14T08:00:20.789Z INFO [HealthCheck] Health check passed
+2026-01-14T08:00:30.890Z INFO [RequestHandler] Request received: GET /api/cart
+2026-01-14T08:00:30.923Z DEBUG [Database] Query executed in 31ms
+2026-01-14T08:00:30.930Z INFO [RequestHandler] Response sent: 200 OK (40ms)

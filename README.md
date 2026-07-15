@@ -1,12 +1,13 @@
 # Lab: Linux for Cloud Engineering - Advanced Practical Skills
 
-**Estimated Time:** 120 minutes  
-**Difficulty:** Intermediate  
+**Estimated Time:** 120 minutes
+**Difficulty:** Intermediate
 **Prerequisites:** Linux Command Line Essentials lab completed, basic shell scripting knowledge
 
 ## Learning Objectives
 
 By the end of this lab, you will be able to:
+
 - Use advanced text processing tools (awk, sed, cut)
 - Write practical shell scripts for cloud automation
 - Process and analyze cloud service logs efficiently
@@ -22,6 +23,7 @@ You're a cloud engineer responsible for managing AWS infrastructure. Your daily 
 ## Lab Overview
 
 You will:
+
 1. Set up a cloud engineering workspace
 2. Master advanced text processing (awk, sed, cut)
 3. Parse and analyze JSON data with jq
@@ -46,6 +48,7 @@ You will:
 `awk` is a powerful text processing language perfect for structured data.
 
 **Create sample server log:**
+
 ```bash
 mkdir -p ~/cloud-labs/logs
 cat > ~/cloud-labs/logs/server-access.log << 'EOF'
@@ -63,6 +66,7 @@ EOF
 ```
 
 **awk basics:**
+
 ```bash
 # Print specific columns (fields)
 awk '{print $1}' ~/cloud-labs/logs/server-access.log  # IP addresses
@@ -87,6 +91,7 @@ awk '{sum += $10; count++} END {print "Average:", sum/count}' ~/cloud-labs/logs/
 ```
 
 **📋 Task 1:** Use awk to:
+
 1. Extract all unique IP addresses
 2. Count requests per IP
 3. Calculate average response size
@@ -97,6 +102,7 @@ awk '{sum += $10; count++} END {print "Average:", sum/count}' ~/cloud-labs/logs/
 `sed` is a stream editor for text transformation.
 
 **Create sample configuration:**
+
 ```bash
 cat > ~/cloud-labs/config.txt << 'EOF'
 server_name=production-web-01
@@ -111,6 +117,7 @@ EOF
 ```
 
 **sed operations:**
+
 ```bash
 # Replace text
 sed 's/production/staging/' ~/cloud-labs/config.txt
@@ -138,6 +145,7 @@ sed '/port/a new_setting=value' ~/cloud-labs/config.txt
 ```
 
 **📋 Task 2:** Use sed to:
+
 1. Create a dev configuration (change production to dev, port to 3000)
 2. Enable SSL in the config
 3. Change log level to ERROR
@@ -147,6 +155,7 @@ sed '/port/a new_setting=value' ~/cloud-labs/config.txt
 `cut` extracts specific fields from text.
 
 **Create CSV data:**
+
 ```bash
 cat > ~/cloud-labs/instances.csv << 'EOF'
 instance_id,instance_type,region,state,cost_per_hour
@@ -160,6 +169,7 @@ EOF
 ```
 
 **cut operations:**
+
 ```bash
 # Extract specific field (comma-delimited)
 cut -d',' -f1 ~/cloud-labs/instances.csv  # Instance IDs
@@ -178,6 +188,7 @@ cut -c1-10 ~/cloud-labs/instances.csv
 ```
 
 **📋 Task 3:** Use cut to extract:
+
 1. All running instances (ID and type)
 2. Total hourly cost of running instances
 
@@ -190,6 +201,7 @@ cut -c1-10 ~/cloud-labs/instances.csv
 `jq` is essential for processing JSON from AWS CLI and APIs.
 
 **Install jq (if not available):**
+
 ```bash
 # macOS
 brew install jq
@@ -202,6 +214,7 @@ sudo apt-get install jq -y
 ```
 
 **Create sample AWS JSON output:**
+
 ```bash
 cat > ~/cloud-labs/ec2-instances.json << 'EOF'
 {
@@ -242,6 +255,7 @@ EOF
 ```
 
 **jq operations:**
+
 ```bash
 # Pretty print JSON
 jq '.' ~/cloud-labs/ec2-instances.json
@@ -266,6 +280,7 @@ jq '.Reservations[].Instances[] | select(.State.Name == "running") | select(.Tag
 ```
 
 **📋 Task 4:** Use jq to:
+
 1. List all instance IDs and their names
 2. Find all running instances
 3. Count instances per environment
@@ -342,17 +357,36 @@ echo ""
 echo "========================================="
 echo " Report Generated: $(date)"
 echo "========================================="
+
+# Quddus' Code 
+
+echo ""
+echo "Cost Summary"
+echo "------------"
+
+COST_FILE="$HOME/cloud-labs/instances.csv"
+
+if [ -f "$COST_FILE" ]; then
+    TOTAL_COST=$(tail -n +2 "$COST_FILE" | awk -F',' '{sum += $5} END {printf "%.4f", sum}')
+    echo "Total Hourly Cost: \$${TOTAL_COST}"
+else
+    echo "Cost file not found: $COST_FILE"
+fi
+
 EOF
+
 
 chmod +x ~/cloud-labs/scripts/check-instances.sh
 ```
 
 **Run the script:**
+
 ```bash
 ~/cloud-labs/scripts/check-instances.sh
 ```
 
 **📋 Task 5:** Enhance the script to:
+
 1. Accept filename as command-line argument
 2. Add error handling for empty file
 3. Show cost summary (if cost data available)
@@ -385,12 +419,12 @@ find "$LOG_DIR" -maxdepth 1 -name "*.log" -type f -mtime +$DAYS_TO_KEEP | while 
     filename=$(basename "$logfile")
     timestamp=$(date +"%Y%m%d-%H%M%S")
     archive_name="${filename%.log}-${timestamp}.log.gz"
-    
+  
     echo "Archiving: $filename -> $archive_name"
-    
+  
     # Compress and move
     gzip -c "$logfile" > "$ARCHIVE_DIR/$archive_name"
-    
+  
     # Remove original if compression successful
     if [ $? -eq 0 ]; then
         rm "$logfile"
@@ -413,6 +447,7 @@ chmod +x ~/cloud-labs/scripts/rotate-logs.sh
 ```
 
 **📋 Task 6:** Modify the script to:
+
 1. Accept days to keep as argument
 2. Send email notification (simulate with echo)
 3. Generate rotation summary report
@@ -426,6 +461,7 @@ chmod +x ~/cloud-labs/scripts/rotate-logs.sh
 Simulate analyzing CloudWatch Logs.
 
 **Create sample CloudWatch log:**
+
 ```bash
 cat > ~/cloud-labs/logs/cloudwatch-app.log << 'EOF'
 2026-01-14T08:00:00.123Z INFO [RequestHandler] Request received: GET /api/users
@@ -448,6 +484,7 @@ EOF
 ```
 
 **Analysis tasks:**
+
 ```bash
 # Count by log level
 grep -oE '(INFO|DEBUG|WARN|ERROR)' ~/cloud-labs/logs/cloudwatch-app.log | sort | uniq -c
@@ -466,6 +503,7 @@ grep -oE '(GET|POST|PUT|DELETE) [^ ]+' ~/cloud-labs/logs/cloudwatch-app.log | so
 ```
 
 **📋 Task 7:** Create a script `analyze-cloudwatch.sh` that:
+
 1. Counts log entries by level
 2. Finds requests slower than threshold
 3. Lists all errors with timestamps
@@ -476,6 +514,7 @@ grep -oE '(GET|POST|PUT|DELETE) [^ ]+' ~/cloud-labs/logs/cloudwatch-app.log | so
 Process AWS cost data.
 
 **Create sample cost report:**
+
 ```bash
 cat > ~/cloud-labs/costs.csv << 'EOF'
 Service,Region,Cost,Date
@@ -495,6 +534,7 @@ EOF
 ```
 
 **Analysis:**
+
 ```bash
 # Total cost per service
 tail -n +2 ~/cloud-labs/costs.csv | awk -F',' '{sum[$1] += $3} END {for (service in sum) print service, sum[service]}' | sort -k2 -rn
@@ -510,6 +550,7 @@ tail -n +2 ~/cloud-labs/costs.csv | sort -t',' -k3 -rn | head -5
 ```
 
 **📋 Task 8:** Create `cost-report.sh` that generates:
+
 1. Total cost by service
 2. Cost trend analysis
 3. Alerts for services exceeding threshold
@@ -554,60 +595,60 @@ validate_environment() {
 
 pre_deployment_checks() {
     log "Running pre-deployment checks..."
-    
+  
     # Check disk space
     local available=$(df -h / | awk 'NR==2 {print $4}')
     log "Available disk space: $available"
-    
+  
     # Check if application is running
     if pgrep -f "my-app" > /dev/null; then
         log "Application is currently running"
     else
         log "Application is not running"
     fi
-    
+  
     log "Pre-deployment checks passed"
 }
 
 backup() {
     local env=$1
     log "Creating backup for $env environment..."
-    
+  
     # Simulate backup
     local backup_dir="$HOME/cloud-labs/backups/$env-$(date +%Y%m%d-%H%M%S)"
     mkdir -p "$backup_dir"
-    
+  
     log "Backup created at: $backup_dir"
 }
 
 deploy() {
     local env=$1
     local version=$2
-    
+  
     log "Deploying version $version to $env..."
-    
+  
     # Simulate deployment steps
     log "  • Pulling code from repository..."
     sleep 1
-    
+  
     log "  • Installing dependencies..."
     sleep 1
-    
+  
     log "  • Running database migrations..."
     sleep 1
-    
+  
     log "  • Restarting application..."
     sleep 1
-    
+  
     log "Deployment completed successfully"
 }
 
 health_check() {
     log "Running health check..."
-    
+  
     # Simulate health check
     sleep 2
-    
+  
     log "Health check passed ✓"
 }
 
@@ -618,23 +659,23 @@ main() {
         echo "Environments: ${ENVIRONMENTS[*]}"
         exit 1
     fi
-    
+  
     local environment=$1
     local version=$2
-    
+  
     log "========================================="
     log " Deployment Started"
     log "========================================="
     log "Environment: $environment"
     log "Version: $version"
     log ""
-    
+  
     validate_environment "$environment"
     pre_deployment_checks
     backup "$environment"
     deploy "$environment" "$version"
     health_check
-    
+  
     log ""
     log "========================================="
     log " Deployment Successful!"
@@ -650,11 +691,13 @@ chmod +x ~/cloud-labs/scripts/deploy.sh
 ```
 
 **Test the script:**
+
 ```bash
 ~/cloud-labs/scripts/deploy.sh staging v1.2.3
 ```
 
 **📋 Task 9:** Enhance deployment script with:
+
 1. Rollback capability
 2. Slack/email notifications (simulated)
 3. Post-deployment smoke tests
@@ -664,13 +707,13 @@ chmod +x ~/cloud-labs/scripts/deploy.sh
 
 ## Verification Checklist
 
-- [ ] Completed awk text processing tasks
-- [ ] Used sed for configuration management
-- [ ] Extracted data with cut
-- [ ] Processed JSON with jq
-- [ ] Created EC2 status check script
-- [ ] Implemented log rotation script
-- [ ] Analyzed CloudWatch logs
+- [X] Completed awk text processing tasks
+- [X] Used sed for configuration management
+- [X] Extracted data with cut
+- [X] Processed JSON with jq
+- [X] Created EC2 status check script
+- [X] Implemented log rotation script
+- [X] Analyzed CloudWatch logs
 - [ ] Generated cost analysis
 - [ ] Built deployment pipeline script
 - [ ] All scripts executable and working
@@ -688,12 +731,12 @@ chmod +x ~/cloud-labs/scripts/deploy.sh
 
 ## Key Takeaways
 
-✅ **awk** is perfect for columnar data analysis  
-✅ **sed** enables powerful text transformations  
-✅ **jq** is essential for JSON processing in cloud  
-✅ **Shell scripts** automate repetitive cloud tasks  
-✅ **Log analysis** skills are crucial for troubleshooting  
-✅ **Automation** reduces errors and saves time  
+✅ **awk** is perfect for columnar data analysis
+✅ **sed** enables powerful text transformations
+✅ **jq** is essential for JSON processing in cloud
+✅ **Shell scripts** automate repetitive cloud tasks
+✅ **Log analysis** skills are crucial for troubleshooting
+✅ **Automation** reduces errors and saves time
 
 ---
 

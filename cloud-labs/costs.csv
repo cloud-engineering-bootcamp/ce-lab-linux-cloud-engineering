@@ -1,0 +1,13 @@
+Service,Region,Cost,Date
+EC2,us-east-1,125.50,2026-01-01
+S3,us-east-1,45.30,2026-01-01
+RDS,us-west-2,89.75,2026-01-01
+EC2,us-east-1,132.25,2026-01-02
+S3,us-east-1,47.10,2026-01-02
+RDS,us-west-2,89.75,2026-01-02
+Lambda,us-east-1,12.50,2026-01-02
+EC2,us-east-1,128.00,2026-01-03
+S3,us-east-1,46.20,2026-01-03
+RDS,us-west-2,89.75,2026-01-03
+Lambda,us-east-1,15.30,2026-01-03
+CloudFront,global,22.40,2026-01-03
