@@ -1,0 +1,8 @@
+server_name=dev-web-01
+port=3000
+max_connections=100
+timeout=30
+enable_ssl=true
+log_level=ERROR
+backup_enabled=true
+backup_path=/var/backups

@@ -1,0 +1,34 @@
+{
+  "Reservations": [
+    {
+      "Instances": [
+        {
+          "InstanceId": "i-0a1b2c3d4e5",
+          "InstanceType": "t2.micro",
+          "State": {"Name": "running"},
+          "Tags": [{"Key": "Name", "Value": "web-server-01"}, {"Key": "Environment", "Value": "production"}]
+        }
+      ]
+    },
+    {
+      "Instances": [
+        {
+          "InstanceId": "i-1b2c3d4e5f6",
+          "InstanceType": "t3.small",
+          "State": {"Name": "stopped"},
+          "Tags": [{"Key": "Name", "Value": "app-server-01"}, {"Key": "Environment", "Value": "staging"}]
+        }
+      ]
+    },
+    {
+      "Instances": [
+        {
+          "InstanceId": "i-2c3d4e5f6g7",
+          "InstanceType": "t3.medium",
+          "State": {"Name": "running"},
+          "Tags": [{"Key": "Name", "Value": "db-server-01"}, {"Key": "Environment", "Value": "production"}]
+        }
+      ]
+    }
+  ]
+}
